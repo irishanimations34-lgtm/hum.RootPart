@@ -1,0 +1,830 @@
+local P, TS, U = game:GetService("Players"), game:GetService("TweenService"), game:GetService("UserInputService")
+if not game:IsLoaded() then game.Loaded:Wait() end
+local RS = game:GetService("ReplicatedStorage")
+local plr, assets = P.LocalPlayer, RS:WaitForChild("Assets")
+local NAMES = {
+	Survivors = {"Elliot","Noob","Shedletsky","Jane Doe","007n7","Builderman","Guest 1337","Two Time","Dusekkar","Taph","Helperbot","Veeronica","Chance"},
+	Killers = {"Slasher","c00lkidd","John Doe","Noli","1x1x1x1","Guest 666","Nosferatu","Azure"},
+}
+local INFO = "This is FahSaken Gui for trolling. As you can see, there's different pages on the left. There's animations, etc. To drag the GUI, drag the FahSaken GUI title.\n\nFahSaken is a quick and easy GUI to navigate through that will help to troll people in-game.\n\nClick on the left to visit a page!"
+local C, O, V2 = Color3.fromRGB, UDim2.fromOffset, Vector2.new
+local G, D, GR, W, SEL = C(70,70,80), C(44,44,52), C(60,140,90), Color3.new(1,1,1), C(105,105,125)
+local BLUE, RED = C(55,90,210), C(255,92,92)
+local an, hum, mt, at, ka, km, sm
+local wsv, jpv, si, sf, sl, spr, inf, boost, jumpDef
+local ascending, tilted, ragdoll, animSpeed
+local tr, auto, tweaks, orig, resets = {}, false, {}, {}, {}
+task.spawn(function()
+	local m = RS:WaitForChild("Systems"):WaitForChild("Character"):WaitForChild("Game"):WaitForChild("Sprinting")
+	local ok, r = pcall(require, m)
+	if ok then spr = r end
+end)
+local function get(id)
+	if not (an and id) then return end
+	if not tr[id] then
+		local a = Instance.new("Animation")
+		a.AnimationId = id
+		local ok, t = pcall(an.LoadAnimation, an, a)
+		if not ok then return end
+		tr[id] = t
+	end
+	return tr[id]
+end
+local function move(t)
+	if mt == t then return end
+	if mt then mt:Stop(0.2) end
+	mt = t
+	if t then t.Looped, t.Priority = true, Enum.AnimationPriority.Movement t:Play(0.2) end
+end
+local function play(id)
+	if at then at:Stop(0.1) end
+	at = get(id)
+	if at then at.Looped, at.Priority = false, Enum.AnimationPriority.Action at:Play(0.1) end
+end
+local function char(c)
+	tr, mt, at, an = {}, nil, nil, nil
+	hum = c:WaitForChild("Humanoid")
+	jumpDef = {hum.UseJumpPower, hum.JumpPower}
+	an = hum:WaitForChild("Animator")
+end
+plr.CharacterAdded:Connect(char)
+if plr.Character then task.spawn(char, plr.Character) end
+local function tw(o, time, goal, style, dir)
+	local t = TS:Create(o, TweenInfo.new(time, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), goal)
+	t:Play()
+	return t
+end
+local function slideIn(o, x, y)
+	o.Position = O(x + 40, y)
+	tw(o, 0.25, {Position = O(x, y)})
+end
+local function new(class, parent, props)
+	local o = Instance.new(class)
+	for k, v in pairs(props or {}) do o[k] = v end
+	o.Parent = parent
+	return o
+end
+local function box(class, parent, x, y, w, h, col)
+	local o = new(class, parent, {Position = O(x,y), Size = O(w,h), BackgroundColor3 = col or G, BorderSizePixel = 0})
+	new("UICorner", o, {CornerRadius = UDim.new(0,10)})
+	return o
+end
+local function line(parent, x, y, w, h)
+	return box("Frame", parent, x, y, w, h)
+end
+local function deco(o, low)
+	new("UIGradient", o, {Rotation = 90, Color = ColorSequence.new(W, low or C(135,135,145))})
+	return new("UIStroke", o, {Color = W, Transparency = 0.85, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+end
+local function press(i)
+	return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch
+end
+local function ui(class, parent, x, y, w, h, str, col, size)
+	local o = box(class, parent, x, y, w, h, col)
+	o.Text, o.TextSize, o.Font, o.TextColor3, o.TextTruncate = str, size or 16, Enum.Font.GothamBold, W, Enum.TextTruncate.AtEnd
+	deco(o)
+	return o
+end
+local function btn(parent, x, y, w, h, str, col, size)
+	local o = ui("TextButton", parent, x, y, w, h, str, col, size)
+	o.AnchorPoint, o.Position = V2(0.5,0.5), O(x + w/2, y + h/2)
+	local s = new("UIScale", o)
+	o.InputBegan:Connect(function(i) if press(i) then tw(s, 0.08, {Scale = 0.9}) end end)
+	o.InputEnded:Connect(function() tw(s, 0.25, {Scale = 1}, Enum.EasingStyle.Back) end)
+	return o
+end
+local function input(parent, x, y, w, h, str, col, size)
+	local o = ui("TextBox", parent, x, y, w, h, str, col, size)
+	o.ClearTextOnFocus = false
+	return o
+end
+local function tap(b, f)
+	b.Activated:Connect(f)
+	return b
+end
+local function paint(b, on, off)
+	b.BackgroundColor3 = on and GR or off or G
+end
+local function frame(parent, x, y, w, h)
+	return new("Frame", parent, {Position = O(x,y), Size = O(w,h), BackgroundTransparency = 1})
+end
+local function words(parent, x, y, w, h, str, size)
+	local l = new("TextLabel", parent, {Position = O(x,y), Size = O(w,h), BackgroundTransparency = 1, Text = str, TextScaled = true, Font = Enum.Font.Merriweather, TextColor3 = W})
+	new("UITextSizeConstraint", l, {MaxTextSize = size})
+	return l
+end
+local function left(l)
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	return l
+end
+local function scroller(parent, x, y, w, h)
+	local l = new("ScrollingFrame", parent, {Position = O(x,y), Size = O(w,h), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y})
+	new("UIListLayout", l, {Padding = UDim.new(0,8), SortOrder = Enum.SortOrder.LayoutOrder})
+	new("UIPadding", l, {PaddingTop = UDim.new(0,2), PaddingLeft = UDim.new(0,2)})
+	return l
+end
+local function header(parent, n1, c1, n2, c2, n3)
+	local a = btn(parent, 10, 10, 170, 42, n1, c1, 20)
+	local b = btn(parent, 190, 10, 170, 42, n2, c2, 20)
+	local c = btn(parent, 370, 10, 160, 42, n3, RED)
+	line(parent, 10, 62, 570, 2)
+	return a, b, c
+end
+local gui = new("ScreenGui", plr:WaitForChild("PlayerGui"), {Name = "FahSakenGUI", ResetOnSpawn = false})
+local win = box("Frame", gui, 0, 0, 780, 315, D)
+win.AnchorPoint, win.Position, win.Active = V2(0.5,0), UDim2.new(0.5,0,0.5,-130), true
+local ws = deco(win, C(70,70,75))
+local sc = new("UIScale", win, {Scale = 0})
+local function fit()
+	local v = workspace.CurrentCamera.ViewportSize
+	return math.min(1, v.X/810, v.Y/420)
+end
+local root = frame(win, 0, 0, 780, 315)
+local title = words(root, 5, 10, 175, 42, "FahSaken GUI", 21)
+line(root, 184, 12, 2, 290)
+local mini = btn(win, 730, 10, 40, 42, "—", G, 22)
+local pages = {}
+local function page(btnSel)
+	for b, p in pairs(pages) do
+		p.Visible = b == btnSel
+		b.BackgroundColor3 = b == btnSel and SEL or G
+	end
+	slideIn(pages[btnSel], 185, 0)
+end
+local function nav(y, str, size)
+	local b = btn(root, 12, y, 160, 44, str, G, size or 18)
+	b.TextWrapped = true
+	local p = frame(root, 185, 0, 595, 315)
+	pages[b] = p
+	tap(b, function() page(b) end)
+	return p, b
+end
+local mp, mainBtn = nav(58, "Main page")
+local ap = nav(108, "Animations")
+local pg = nav(158, "Speed and stamina", 16)
+local hp = nav(208, "Highlights")
+local cp = nav(258, "Character")
+words(mp, 12, 8, 525, 48, "Welcome, " .. plr.DisplayName .. "!", 32)
+local info = left(words(mp, 14, 68, 565, 236, INFO, 18))
+info.TextYAlignment = Enum.TextYAlignment.Top
+local function sections(t1, t2, a, b)
+	local function pick(list)
+		a.Visible, b.Visible = list == a, list == b
+		slideIn(list, 10, 72)
+	end
+	tap(t1, function() pick(a) end)
+	tap(t2, function() pick(b) end)
+	pick(a)
+end
+local moveTab, stamTab, reset = header(pg, "Movement", BLUE, "Stamina", C(45,130,75), "Reset All")
+local moveList, stamList = scroller(pg, 10, 72, 575, 234), scroller(pg, 10, 72, 575, 234)
+sections(moveTab, stamTab, moveList, stamList)
+local function card(list, name, w)
+	local r = box("Frame", list, 0, 0, 560, 52)
+	r.LayoutOrder = #list:GetChildren()
+	deco(r)
+	local l = left(words(r, 14, 8, w, 36, name, 18))
+	l.Font = Enum.Font.GothamBold
+	return r
+end
+local function slider(list, name, low, high, start, set)
+	local r = card(list, name, 150)
+	local bar = box("Frame", r, 182, 23, 290, 6, D)
+	local fill = box("Frame", bar, 0, 0, 0, 6, C(90,130,235))
+	local knob = box("Frame", bar, 0, 0, 22, 22, W)
+	knob.AnchorPoint = V2(0.5,0.5)
+	knob.UICorner.CornerRadius = UDim.new(1,0)
+	local val = ui("TextLabel", r, 494, 9, 56, 34, "", D, 16)
+	local hit = new("TextButton", r, {Position = O(170,6), Size = O(314,40), BackgroundTransparency = 1, Text = ""})
+	local function show(v)
+		local f = (v - low) / (high - low)
+		knob.Position, fill.Size, val.Text = UDim2.new(f,0,0.5,0), UDim2.new(f,0,1,0), tostring(v)
+	end
+	local function slide(x)
+		local f = math.clamp((x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+		local v = math.floor(low + f * (high - low) + 0.5)
+		show(v)
+		set(v)
+	end
+	hit.InputBegan:Connect(function(i)
+		if press(i) then
+			si, sf, sl, list.ScrollingEnabled = i, slide, list, false
+			slide(i.Position.X)
+		end
+	end)
+	table.insert(resets, function() show(start) end)
+	show(start)
+end
+local function check(list, name, set)
+	local r = card(list, name, 420)
+	local b = btn(r, 508, 6, 40, 40, "", D, 26)
+	local on = false
+	local function apply(v)
+		on = v
+		b.Text = on and "✔" or ""
+		paint(b, on, D)
+		set(on)
+	end
+	tap(b, function() apply(not on) end)
+	table.insert(resets, function() if on then apply(false) end end)
+	return apply
+end
+slider(moveList, "Walkspeed", 16, 100, 16, function(v) wsv = v end)
+slider(moveList, "JumpPower", 0, 200, 0, function(v) jpv = v end)
+slider(moveList, "Sprint Speed", 0, 100, 26, function(v) tweaks.SprintSpeed = v end)
+slider(stamList, "Max Stamina", 100, 1000, 100, function(v) tweaks.MaxStamina = v end)
+slider(stamList, "Min Stamina", 0, 100, 0, function(v) tweaks.MinStamina = v end)
+slider(stamList, "Stamina Loss", 0, 50, 10, function(v) tweaks.StaminaLoss = v end)
+slider(stamList, "Stamina Gain", 0, 100, 20, function(v) tweaks.StaminaGain = v end)
+check(stamList, "Infinite Stamina", function(on)
+	inf = on
+	tweaks.StaminaLossDisabled = on or nil
+	if not on and spr then spr.StaminaLossDisabled = false end
+end)
+tap(reset, function()
+	for _, f in ipairs(resets) do f() end
+	if jpv and hum and jumpDef then hum.UseJumpPower, hum.JumpPower = jumpDef[1], jumpDef[2] end
+	wsv, jpv = nil, nil
+	table.clear(tweaks)
+	if spr then
+		for k, v in pairs(orig) do
+			if k ~= "StaminaLossDisabled" then spr[k] = v end
+		end
+		table.clear(orig)
+		if spr.Stamina then spr.Stamina = math.min(spr.Stamina, spr.MaxStamina) end
+		pcall(spr.AddSprintSpeedMultiplier, spr, 1, "FahSaken")
+	end
+end)
+local itemTab, plrTab, hlOff = header(hp, "Items", C(175,120,30), "Players", C(120,60,190), "Remove All")
+local itemList, plrList = scroller(hp, 10, 72, 575, 190), scroller(hp, 10, 72, 575, 190)
+sections(itemTab, plrTab, itemList, plrList)
+local status = words(hp, 14, 272, 560, 30, "", 18)
+local highlights = {}
+local function items(name)
+	local m = workspace:FindFirstChild("Map")
+	m = m and m:FindFirstChild("Ingame")
+	m = m and m:FindFirstChild("Map")
+	if not m then return end
+	local out = {}
+	for _, c in ipairs(m:GetChildren()) do
+		if c.Name == name then table.insert(out, c) end
+	end
+	return out
+end
+local function team(name)
+	local f = workspace:FindFirstChild("Players")
+	f = f and f:FindFirstChild(name)
+	return f and f:GetChildren() or {}
+end
+local function highlight(list, name, col, find, none)
+	local b = btn(list, 0, 0, 560, 52, name, G, 18)
+	b.LayoutOrder = #list:GetChildren()
+	local h, marks = {on = false}, {}
+	function h.off()
+		h.on = false
+		paint(b, false)
+		for _, m in pairs(marks) do m:Destroy() end
+		table.clear(marks)
+	end
+	function h.update()
+		local targets = find()
+		if not targets or #targets == 0 then
+			status.Text = targets and none or "Wait for a round to start first!"
+			h.off()
+			return
+		end
+		h.on = true
+		paint(b, true)
+		local seen = {}
+		for _, t in ipairs(targets) do
+			seen[t] = true
+			if not (marks[t] and marks[t].Parent) then
+				marks[t] = new("Highlight", t, {Name = "FahHighlight", FillColor = col, OutlineColor = W, FillTransparency = 0.5, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop})
+			end
+		end
+		for t, m in pairs(marks) do
+			if not seen[t] then
+				m:Destroy()
+				marks[t] = nil
+			end
+		end
+	end
+	tap(b, function()
+		status.Text = ""
+		if h.on then h.off() else h.update() end
+	end)
+	table.insert(highlights, h)
+end
+highlight(itemList, "Highlight BloxyCola", C(190,110,50), function() return items("BloxyCola") end, "No bloxy colas left.")
+highlight(itemList, "Highlight Medkit", C(70,220,100), function() return items("Medkit") end, "No medkits left.")
+highlight(plrList, "Highlight Killer", C(230,40,50), function() return team("Killers") end, "No killers found.")
+highlight(plrList, "Highlight Survivors", C(60,130,255), function() return team("Survivors") end, "No survivors found.")
+tap(hlOff, function()
+	for _, h in ipairs(highlights) do h.off() end
+	status.Text = ""
+end)
+task.spawn(function()
+	while task.wait(0.5) do
+		for _, h in ipairs(highlights) do
+			if h.on then h.update() end
+		end
+	end
+end)
+local ib = input(ap, 388, -66, 202, 58, "", D, 12)
+ib.PlaceholderText = "Animation you want isn't here? Type the id on here, only the id..."
+ib.TextWrapped = true
+ib.FocusLost:Connect(function(enter)
+	local id = ib.Text:match("^%s*(%d+)%s*$")
+	if enter and id then play("rbxassetid://" .. id) end
+end)
+local sTab, kTab, rem = header(ap, "Survivors", BLUE, "Killers", C(165,30,40), "Remove Anims")
+line(ap, 194, 72, 2, 232)
+local cl, al = scroller(ap, 10, 72, 166, 234), scroller(ap, 206, 72, 385, 234)
+local function clr(l)
+	for _, c in ipairs(l:GetChildren()) do if c:IsA("GuiObject") then c:Destroy() end end
+	l.CanvasPosition = Vector2.zero
+end
+local ren, ref, n = {}, {}, 0
+local function upd() for _, f in ipairs(ref) do f() end end
+local function nxt() n += 1 return n end
+local function tog(str, on, click)
+	local b = btn(al, 0, 0, 360, 42, "")
+	b.LayoutOrder = nxt()
+	local function u()
+		b.Text = type(str) == "function" and str() or str
+		paint(b, on())
+	end
+	table.insert(ref, u)
+	u()
+	tap(b, function() click() upd() end)
+end
+local function row(key, name, id)
+	local r = frame(al, 0, 0, 360, 42)
+	r.LayoutOrder = nxt()
+	local b = btn(r, 0, 0, 310, 42, ren[key] or name)
+	local t = input(r, 0, 0, 310, 42, "")
+	t.Visible = false
+	tap(b, function() play(id) end)
+	tap(btn(r, 318, 0, 42, 42, "✎", G, 24), function()
+		t.Text, t.Visible, b.Visible = b.Text, true, false
+		t:CaptureFocus()
+	end)
+	t.FocusLost:Connect(function()
+		if t.Text:match("%S") then ren[key], b.Text = t.Text, t.Text end
+		t.Visible, b.Visible = false, true
+	end)
+end
+local function cln(s) return (s:lower():gsub("[%s_%-]", "")) end
+local function anims(sec, name)
+	for _, f in ipairs(assets:WaitForChild(sec):GetChildren()) do
+		if cln(f.Name) == cln(name) then
+			local ok, cfg = pcall(function() return require(f.Config) end)
+			if ok then return cfg.Animations end
+		end
+	end
+end
+local function show(sec, name)
+	clr(al)
+	ref, n = {}, 0
+	local a = anims(sec, name)
+	if not a then return end
+	local k, list, grp = sec == "Killers", {}, {}
+	local function scan(t, pre)
+		for key, v in pairs(t) do
+			local full = pre .. tostring(key)
+			if full:lower():find("injured") then continue end
+			if type(v) == "table" then
+				scan(v, full .. " ")
+			elseif type(v) == "string" and v:match("^rbxassetid://%d+") then
+				local e = {name = full, key = tostring(key), id = v}
+				table.insert(list, e)
+				for _, s in ipairs({"Idle","Walk","Run"}) do
+					local p = full:match("^(.-)[%s_]*" .. s .. "$")
+					if p and p ~= "" then
+						grp[p] = grp[p] or {set = {}, items = {}}
+						grp[p].set[s] = v
+						table.insert(grp[p].items, e)
+					end
+				end
+			end
+		end
+	end
+	scan(a, "")
+	if k then
+		if ka ~= a then km = nil end
+		ka = a
+		tog(function() return "Auto Animations: " .. (auto and "ON" or "OFF") end, function() return auto end, function() auto = not auto if auto then sm = nil end end)
+	end
+	for p, g in pairs(grp) do
+		if #g.items < 2 then continue end
+		for _, e in ipairs(g.items) do e.hide = true end
+		local id = name .. p
+		local function on()
+			local m = if k then km else sm
+			return m ~= nil and m.id == id
+		end
+		tog(p .. (k and " Mode for Auto Anims" or " Mode"), on, function()
+			local m = if on() then nil else {id = id, set = g.set}
+			if k then
+				km = m
+			else
+				sm = m
+				if m then auto = false end
+			end
+		end)
+	end
+	table.sort(list, function(x, y) return x.name < y.name end)
+	for _, e in ipairs(list) do
+		local skip = e.hide or e.name == "Idle" or e.name == "Walk" or e.name == "Run" or (name == "Slasher" and e.key:match("^Enraged"))
+		if not skip then row(name .. e.name, e.name, e.id) end
+	end
+	slideIn(al, 206, 72)
+end
+local function tab(sec)
+	clr(cl)
+	for i, name in ipairs(NAMES[sec]) do
+		local b = btn(cl, 0, 0, 156, 42, name, G, 18)
+		b.LayoutOrder = i
+		tap(b, function() show(sec, name) end)
+	end
+	show(sec, NAMES[sec][1])
+end
+tap(sTab, function() tab("Survivors") end)
+tap(kTab, function() tab("Killers") end)
+tap(rem, function()
+	auto, km, sm = false, nil, nil
+	move(nil)
+	if at then at:Stop(0.1) end
+	upd()
+end)
+local min, busy, moved = false, false, false
+local di, ds, sp
+tap(mini, function()
+	if moved or busy then return end
+	busy = true
+	tw(sc, 0.2, {Scale = 0}, Enum.EasingStyle.Back, Enum.EasingDirection.In).Completed:Wait()
+	min = not min
+	root.Visible, win.Active, ws.Enabled = not min, not min, not min
+	win.BackgroundTransparency = min and 1 or 0
+	mini.Text = min and "+" or "—"
+	tw(sc, 0.3, {Scale = fit()}, Enum.EasingStyle.Back).Completed:Wait()
+	busy = false
+end)
+local function drag(i)
+	if press(i) then di, ds, sp, moved = i, i.Position, win.Position, false end
+end
+title.InputBegan:Connect(drag)
+mini.InputBegan:Connect(drag)
+U.InputChanged:Connect(function(i)
+	local mouse = i.UserInputType == Enum.UserInputType.MouseMovement
+	if si and (i == si or mouse) then sf(i.Position.X) end
+	if di and (i == di or mouse) then
+		local d = i.Position - ds
+		moved = moved or d.Magnitude > 8
+		if moved then win.Position = sp + O(d.X, d.Y) end
+	end
+end)
+U.InputEnded:Connect(function(i)
+	local mouse = i.UserInputType == Enum.UserInputType.MouseButton1
+	if si and (i == si or mouse) then si, sl.ScrollingEnabled = nil, true end
+	if i == di or mouse then di = nil end
+end)
+local function sprintStep()
+	if not spr then return end
+	for k, v in pairs(tweaks) do
+		if orig[k] == nil then orig[k] = spr[k] end
+		spr[k] = v
+	end
+	if tweaks.SprintSpeed then
+		local s = tweaks.SprintSpeed
+		for _, m in pairs(spr.SprintMultipliers) do s *= m end
+		if spr.CurrentSprintSpeed ~= s then
+			spr.CurrentSprintSpeed = s
+			if spr.IsSprinting then pcall(spr.Resync, spr) end
+		end
+	end
+	if inf and spr.Stamina then
+		local full, old = spr.StaminaCap or spr.MaxStamina, spr.Stamina
+		if old ~= full then
+			spr.Stamina = full
+			if spr.__staminaChangedEvent then spr.__staminaChangedEvent:Fire(full, full - old) end
+		end
+	end
+end
+local function walkStep()
+	local folder = hum.Parent and hum.Parent:FindFirstChild("SpeedMultipliers")
+	if not folder then
+		if wsv then hum.WalkSpeed = wsv end
+		return
+	end
+	if not (boost and boost.Parent == folder) then
+		if not wsv then return end
+		boost = new("NumberValue", folder, {Name = "FahSaken", Value = 1})
+	end
+	local base = hum:GetAttribute("BaseSpeed") or 16
+	boost.Value = (wsv and base > 0 and not (spr and spr.IsSprinting)) and wsv / base or 1
+end
+local learned, learnedFrom = {}, nil
+local function learn(state)
+	local best
+	for _, t in ipairs(an:GetPlayingAnimationTracks()) do
+		local p = t.Priority
+		local basic = p == Enum.AnimationPriority.Core or p == Enum.AnimationPriority.Idle or p == Enum.AnimationPriority.Movement
+		if basic and t.Looped and t.Animation and tr[t.Animation.AnimationId] ~= t then
+			if not best or t.WeightCurrent > best.WeightCurrent then best = t end
+		end
+	end
+	if best and best.WeightCurrent > 0.5 then learned[state] = best.Animation.AnimationId end
+end
+game:GetService("RunService").Heartbeat:Connect(function()
+	sprintStep()
+	if not (hum and hum.RootPart) then return end
+	walkStep()
+	if jpv then hum.UseJumpPower, hum.JumpPower = true, jpv end
+	if ascending then return end
+	if animSpeed and an then
+		for _, t in ipairs(an:GetPlayingAnimationTracks()) do
+			if math.abs(t.Speed - animSpeed) > 0.01 then t:AdjustSpeed(animSpeed) end
+		end
+	end
+	if ragdoll then return move(nil) end
+	local v = hum.RootPart.AssemblyLinearVelocity
+	local spd = Vector3.new(v.X, 0, v.Z).Magnitude
+	local s = spd < 0.5 and "Idle" or spd > 18 and "Run" or "Walk"
+	if learnedFrom ~= hum then
+		table.clear(learned)
+		learnedFrom = hum
+	end
+	if an and not hum.PlatformStand and not mt then learn(s) end
+	local function pick(m) return m and (m.set[s] or s == "Run" and m.set.Walk) end
+	local id = pick(sm)
+	if not id and auto and ka then id = pick(km) or ka[s] end
+	if not id and tilted then id = learned[s] or (s == "Run" and learned.Walk) or nil end
+	move(get(id))
+	if mt then
+		mt.Priority = (tilted and not (at and at.IsPlaying)) and Enum.AnimationPriority.Action or Enum.AnimationPriority.Movement
+	end
+end)
+tab("Survivors")
+page(mainBtn)
+tw(sc, 0.4, {Scale = fit()}, Enum.EasingStyle.Back)
+;(function()
+	local tp = nav(308, "UI themes")
+	tp.Visible = false
+	local side = new("ScrollingFrame", root, {Position = O(6,58), Size = O(174,250), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4})
+	local buttons = {}
+	for b in pairs(pages) do table.insert(buttons, b) end
+	table.sort(buttons, function(a, b) return a.Position.Y.Offset < b.Position.Y.Offset end)
+	for i, b in ipairs(buttons) do
+		b.Parent, b.Position = side, O(87, i * 50 - 25)
+	end
+	side.CanvasSize = O(0, #buttons * 50)
+	local function theme(name, bg, button, sel, text, light)
+		return {name = name, bg = bg, btn = button, sel = sel, text = text, light = light}
+	end
+	local themes = {
+		theme("Dark", D, G, SEL, W),
+		theme("Light mode", C(235,235,240), C(210,210,220), C(180,180,200), C(25,25,30), true),
+		theme("Midnight Blue", C(12,18,45), C(28,40,85), C(50,70,140), W),
+		theme("Midnight Purple", C(28,14,48), C(55,32,88), C(95,55,145), W),
+		theme("Sakura Pink", C(255,225,234), C(250,190,210), C(238,150,182), C(75,25,45), true),
+		theme("Pumpkin Orange", C(255,222,180), C(255,190,120), C(240,155,75), C(70,35,5), true),
+	}
+	local current, grads = themes[1], {}
+	local function style(o)
+		if o:IsA("UIGradient") then
+			grads[o] = grads[o] or o.Color
+			o.Color = current.light and ColorSequence.new(W, C(225,225,225)) or grads[o]
+		elseif o:IsA("UIStroke") then
+			o.Color = current.text
+		elseif o:IsA("GuiObject") then
+			local c = o.BackgroundColor3
+			local role = c == G and "btn" or c == D and "bg" or c == SEL and "sel" or c == W and "text"
+			if role then
+				o:SetAttribute("Role", role)
+			elseif c == GR then
+				o:SetAttribute("Role", nil)
+			end
+			role = o:GetAttribute("Role")
+			if role then o.BackgroundColor3 = current[role] end
+			if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
+				o.TextColor3 = (role or o.BackgroundTransparency == 1) and current.text or W
+			end
+		end
+	end
+	local function watch(o)
+		style(o)
+		if o:IsA("GuiObject") then
+			o:GetPropertyChangedSignal("BackgroundColor3"):Connect(function() style(o) end)
+		end
+	end
+	words(tp, 12, 10, 525, 42, "UI themes", 28)
+	line(tp, 10, 62, 570, 2)
+	local list = scroller(tp, 10, 72, 575, 234)
+	local choices = {}
+	for i, t in ipairs(themes) do
+		local b = btn(list, 0, 0, 560, 42, t.name, G, 18)
+		b.LayoutOrder = i
+		choices[t] = b
+		tap(b, function()
+			choices[current].Text = current.name
+			current = t
+			b.Text = "✔ " .. t.name
+			for _, o in ipairs(gui:GetDescendants()) do style(o) end
+		end)
+	end
+	choices[current].Text = "✔ " .. current.name
+	for _, o in ipairs(gui:GetDescendants()) do watch(o) end
+	gui.DescendantAdded:Connect(function(o) task.defer(watch, o) end)
+end)()
+;(function()
+	words(cp, 12, 10, 525, 42, "Character", 28)
+	line(cp, 10, 62, 570, 2)
+	local list = scroller(cp, 10, 72, 575, 234)
+	local att, gyro, vel, controls, rotate, window
+	local upside, lay, yaw, bottom, top, depth = false, 0, 0, 3, 2, 0.6
+	local setUpside, setRagdoll, layBox
+	local function stand(y)
+		local r = hum.RootPart
+		hum.PlatformStand = false
+		r.AssemblyAngularVelocity = Vector3.zero
+		r.CFrame = CFrame.new(r.Position + Vector3.new(0, 3, 0)) * CFrame.Angles(0, y, 0)
+		hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+	local function stopTilt()
+		if not att then return end
+		local hrp = att.Parent
+		att:Destroy() gyro:Destroy() vel:Destroy()
+		att, tilted = nil, false
+		if hum and hrp and hrp == hum.RootPart then
+			hum.AutoRotate = rotate
+			stand(yaw)
+		end
+	end
+	local function update()
+		local c = plr.Character
+		if (lay + (upside and 180 or 0)) % 360 == 0 or not c then return stopTilt() end
+		if ascending or (att and hum and att.Parent == hum.RootPart) then return end
+		stopTilt()
+		local hrp = c:WaitForChild("HumanoidRootPart")
+		if not hum then return end
+		controls = controls or require(plr.PlayerScripts:WaitForChild("PlayerModule")):GetControls()
+		local cf, size = c:GetBoundingBox()
+		top = cf.Position.Y + size.Y / 2 - hrp.Position.Y
+		bottom = hrp.Position.Y - (cf.Position.Y - size.Y / 2)
+		depth = math.min(size.Z / 2, 1)
+		local _, y = hrp.CFrame:ToOrientation()
+		yaw, rotate, tilted = y, hum.AutoRotate, true
+		hum.PlatformStand, hum.AutoRotate = true, false
+		att = new("Attachment", hrp)
+		gyro = new("AlignOrientation", hrp, {Mode = Enum.OrientationAlignmentMode.OneAttachment, Attachment0 = att, RigidityEnabled = true, CFrame = hrp.CFrame})
+		vel = new("LinearVelocity", hrp, {Attachment0 = att, MaxForce = 1e6, VectorVelocity = Vector3.zero})
+	end
+	game:GetService("RunService").Heartbeat:Connect(function()
+		if not (att and hum and hum.RootPart and att.Parent == hum.RootPart) then return end
+		local hrp = hum.RootPart
+		hum.AutoRotate = false
+		local _, camYaw = workspace.CurrentCamera.CFrame:ToOrientation()
+		local dir = CFrame.Angles(0, camYaw, 0):VectorToWorldSpace(controls:GetMoveVector())
+		if dir.Magnitude > 0.1 then yaw = math.atan2(-dir.X, -dir.Z) end
+		local a = math.rad(lay + (upside and 180 or 0))
+		local height = math.max(bottom * math.cos(a), -top * math.cos(a)) + depth * math.abs(math.sin(a))
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = {plr.Character}
+		params.RespectCanCollide = true
+		local hit = workspace:Raycast(hrp.Position, Vector3.new(0, -height - 4, 0), params)
+		local up = hit and (hit.Position.Y + height - hrp.Position.Y) * 10 or -30
+		vel.VectorVelocity = dir * hum.WalkSpeed + Vector3.new(0, up, 0)
+		gyro.CFrame = CFrame.Angles(0, yaw, 0) * CFrame.Angles(math.rad(lay), 0, 0) * CFrame.Angles(0, 0, upside and math.pi or 0)
+	end)
+	setUpside = check(list, "Upside down", function(v)
+		upside = v
+		if v and ragdoll then setRagdoll(false) end
+		update()
+	end)
+	local row = card(list, "Lay down angle (1-359°)", 400)
+	layBox = input(row, 468, 6, 80, 40, "0", D, 18)
+	local function setLay(v)
+		lay = v
+		layBox.Text = tostring(v)
+		if v ~= 0 and ragdoll then setRagdoll(false) end
+		update()
+	end
+	layBox.FocusLost:Connect(function()
+		local v = tonumber((layBox.Text:gsub("°", "")))
+		setLay(v and v >= 1 and v <= 359 and v or 0)
+	end)
+	table.insert(resets, function() setLay(0) end)
+	local function setSpeed(v)
+		animSpeed = v ~= 100 and v / 100 or nil
+		if not animSpeed and an then
+			for _, t in ipairs(an:GetPlayingAnimationTracks()) do t:AdjustSpeed(1) end
+		end
+	end
+	slider(list, "Anim Speed %", 10, 500, 100, setSpeed)
+	table.insert(resets, function() setSpeed(100) end)
+	setRagdoll = check(list, "Ragdoll", function(on)
+		if on then
+			lay, layBox.Text = 0, "0"
+			setUpside(false)
+		end
+		ragdoll = on
+		if not (hum and hum.RootPart) then return end
+		local r = hum.RootPart
+		if on then
+			move(nil)
+			hum.PlatformStand = true
+			hum:ChangeState(Enum.HumanoidStateType.Physics)
+			r.AssemblyLinearVelocity += r.CFrame.LookVector * 8 + Vector3.new(0, 10, 0)
+			r.AssemblyAngularVelocity = r.CFrame.RightVector * -8
+		elseif not ascending then
+			local _, y = r.CFrame:ToOrientation()
+			stand(y)
+		end
+	end)
+	local function ascend()
+		local c = plr.Character
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		local r = c and c:FindFirstChild("HumanoidRootPart")
+		local m = h and h:FindFirstChildOfClass("Animator")
+		if ascending or not m or not r or h.Health <= 0 then return end
+		setLay(0)
+		setUpside(false)
+		if ragdoll then setRagdoll(false) end
+		local anim = new("Animation", nil, {AnimationId = "rbxassetid://137310568539051"})
+		local ok, t = pcall(m.LoadAnimation, m, anim)
+		if not ok then return end
+		ascending = true
+		t.Priority, t.Looped = Enum.AnimationPriority.Action4, false
+		local s = os.clock()
+		while t.Length == 0 and os.clock() - s < 5 do task.wait() end
+		h.PlatformStand = true
+		local function run(d, f)
+			local e = 0
+			while e < d do
+				local dt = game:GetService("RunService").Heartbeat:Wait()
+				if h.Health <= 0 or not r.Parent then return false end
+				e = math.min(e + dt, d)
+				for _, x in m:GetPlayingAnimationTracks() do
+					if x ~= t then x:Stop(0) end
+				end
+				r.AssemblyLinearVelocity, r.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+				f(e / d, dt)
+			end
+			return true
+		end
+		local a = r.CFrame
+		local b = a + Vector3.new(0, 8, 0)
+		local g, p = 0, false
+		if run(3, function(n) r.CFrame = a:Lerp(b, n*n*(3 - 2*n)) end)
+			and run(0.5, function() r.CFrame = b end)
+			and run(2, function(n, dt)
+				local remain = 2 * (1 - n)
+				if not p and t.Length > 0 and remain <= t.Length then
+					p = true
+					t:Play(0.1, 1, math.max(1, t.Length / math.max(remain, 0.05)))
+				end
+				g += math.rad(90 + 2070*n*n) * dt
+				r.CFrame = b * CFrame.Angles(0, g, 0)
+			end)
+		then h.Health = 0 end
+		ascending = false
+	end
+	local function openAscend()
+		if window then return end
+		window = box("Frame", gui, 0, 0, 180, 104, D)
+		window.Position, window.Active = UDim2.new(0.5, -90, 0.7, 0), true
+		deco(window)
+		local head = words(window, 10, 6, 120, 30, "Ascend", 18)
+		head.Active = true
+		local close = btn(window, 142, 6, 30, 30, "X", RED, 16)
+		tap(btn(window, 15, 46, 150, 46, "Ascend", G, 22), ascend)
+		local finger, start, from
+		head.InputBegan:Connect(function(i)
+			if press(i) then finger, start, from = i, i.Position, window.Position end
+		end)
+		local moving = U.InputChanged:Connect(function(i)
+			if finger and (i == finger or i.UserInputType == Enum.UserInputType.MouseMovement) then
+				local d = i.Position - start
+				window.Position = from + O(d.X, d.Y)
+			end
+		end)
+		local ended = U.InputEnded:Connect(function(i)
+			if i == finger or i.UserInputType == Enum.UserInputType.MouseButton1 then finger = nil end
+		end)
+		tap(close, function()
+			moving:Disconnect()
+			ended:Disconnect()
+			window:Destroy()
+			window = nil
+		end)
+	end
+	local open = btn(list, 0, 0, 560, 52, "Ascend", G, 18)
+	open.LayoutOrder = #list:GetChildren()
+	tap(open, openAscend)
+	plr.CharacterAdded:Connect(function()
+		task.wait(1)
+		if ragdoll then setRagdoll(false) end
+		update()
+	end)
+end)()
